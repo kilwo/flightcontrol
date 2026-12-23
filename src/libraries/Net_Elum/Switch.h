@@ -7,23 +7,21 @@ namespace Net_Elum {
   class Switch {
     public:
       //ctor
-      Switch(uint8_t newEventCount, uint16_t newSendCount);
+      Switch(uint16_t newSendTime);
 
       bool IsOn();
       bool IsOff();
 
-      //Call Update State once per loop to update the internal state and counters
-      void UpdateState(bool buttonPressed);
+      //Call Update State regularly with the debounced input and the current millis()
+      void UpdateState(bool switchOn, uint16_t now);
 
-      uint16_t sendCounter;       //Count of events state has been reporting
-      
+      //Report the current position, even if it hasn't changed
+      void Announce(bool switchOn, uint16_t now);
+
     private:
       uint8_t state;               // 1=Off-Reporting  2=Off-Idle  4=On-Reporting  8=On-Idle
-      uint8_t counter;             //Count pulses of pin high, capped at _eventCount
-      uint8_t eventCount;		      //How many UpdateState calls will cause a button state change
-      uint16_t sendCount;         //How long, in events, will this toggle report on or off
-
-      
+      uint16_t sendTime;           //How long, in ms, will this toggle report on or off
+      uint16_t startedAt;          //When reporting started
   };
 }
 #endif

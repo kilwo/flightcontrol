@@ -8,7 +8,7 @@ Supports:
 * Analogue sliders - Mapped to the Joystick analogue axes.
 * Buttons - Mapped 1 to 1 to the Joystick buttons.
 * Switches - Each switch is mapped to 2 Joystick buttons. When the switch is changed, one of the two buttons will be signaled for about .2 sec. This allows a switch to send "Gear Up" one one button and "Gear Down" on another button.
-* Rotary encoders - Clicking the encoder is mapped to a Joystick button. Rotation of the encoder is mapped to 2 Joystick buttons, an "Up" and a "Down". For each detent on the encoder, either the up or down button is signaled for about .2 sec. These are then mapped to the "Up" and "Down" actions. EG, autopilot altitude up and down. 
+* Rotary encoders - Clicking the encoder is mapped to a Joystick button. Rotation of the encoder is mapped to 2 Joystick buttons, an "Up" and a "Down". For each detent on the encoder, either the up or down button is signaled for 35 ms, followed by a gap of 35 ms so that quick turns are seen as separate presses. These are then mapped to the "Up" and "Down" actions. EG, autopilot altitude up and down. 
 
 Therefore, in my configuration, 10 physical buttons, 2 switches, and 4 rotary encoders, map through to 24 buttons on the USB Joystick.
 

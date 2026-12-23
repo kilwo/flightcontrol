@@ -2,21 +2,22 @@
 
 namespace Net_Elum {
 
-  //1=Up, 2=Down, 4=Clicked, 8=Autoreleased, 16=Auto-Clickec
+  //1=Up, 2=Down, 4=Clicked
 
   #define StateUp              B1
   #define StateDown           B10
   #define StateClicked       B100
 
-  //A switch will indicate a change of state for one update when it is moved from off to on or viceversa
+  //A button changes state once the raw input has been steady for the debounce time
+  //Clicked is reported for one update when the button is released
 
-  Button::Button(uint8_t eventCount) {
+  Button::Button(uint8_t debounceMs) {
     _state = StateUp;
-    _counter = 0;
-    _eventCount = eventCount;
+    _debounceMs = debounceMs;
+    _lastPressed = false;
+    _changedAt = 0;
   }
 
-  //Report nothing if the switch is idle
   bool Button::IsUp() {
     return (_state & (StateUp | StateClicked));
   }
@@ -29,28 +30,25 @@ namespace Net_Elum {
     return (_state & StateClicked);
   }
 
-  void Button::UpdateState(bool buttonPressed) {
+  void Button::UpdateState(bool buttonPressed, uint16_t now) {
     //Stop reporting click
     if (_state == StateClicked) {
       _state = StateUp;
     } 
-          
-    if (buttonPressed) {
-      if (_counter == _eventCount) {
-        //Button has been pressed long enough to count
-        _state = StateDown;
-      } else {
-        _counter++;
-      }
-      
-    } else {
-      if (_counter == 0) {
-        if (_state & (StateDown)) {
-          _state = StateClicked;
-        }
-      } else {
-        _counter--;
-      }
+
+    if (buttonPressed != _lastPressed) {
+      //Still bouncing, restart the timer
+      _lastPressed = buttonPressed;
+      _changedAt = now;
+      return;
+    }
+
+    if (buttonPressed == IsDown()) {
+      return;   //Nothing to change
+    }
+
+    if ((uint16_t)(now - _changedAt) >= _debounceMs) {
+      _state = buttonPressed ? StateDown : StateClicked;
     }
   }
 }

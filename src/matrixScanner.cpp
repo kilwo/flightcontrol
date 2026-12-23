@@ -52,6 +52,8 @@ void MatrixScanner::UpdateMatrix() {
     PORTF &= B11011111;
   }
 
+  delayMicroseconds(3);   //Let the column lines settle before reading them
+
   uint8_t rowShift = rowNum << 2;    //Multiply by 4
   uint16_t row = (PINB & B01100000) | (PIND & B10010000);
   uint16_t mask = B00001111;      //Mask for last four bits

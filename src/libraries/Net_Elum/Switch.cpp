@@ -7,14 +7,12 @@ namespace Net_Elum {
   #define StateOnReporting  B100
   #define StateOnIdle      B1000
 
-  //A switch will indicate a change of state for one update when it is moved from off to on or viceversa
+  //A switch will indicate a change of state for sendTime ms when it is moved from off to on or vice versa
 
-  Switch::Switch(uint8_t newEventCount, uint16_t newSendCount) {
+  Switch::Switch(uint16_t newSendTime) {
     state = StateOffIdle;
-    counter = 0;
-    eventCount = newEventCount;
-    sendCount = newSendCount;
-    sendCounter = 0;
+    sendTime = newSendTime;
+    startedAt = 0;
   }
 
   //Report nothing if the switch is idle
@@ -26,43 +24,20 @@ namespace Net_Elum {
     return (state == StateOffReporting);
   }
 
+  void Switch::Announce(bool switchOn, uint16_t now) {
+    state = switchOn ? StateOnReporting : StateOffReporting;
+    startedAt = now;
+  }
+
   //1=Off-Reporting  2=Off-Idle  4=On-Reporting  8=On-Idle
-  void Switch::UpdateState(bool switchOn) {
-    if (sendCounter == 0) {
+  void Switch::UpdateState(bool switchOn, uint16_t now) {
+    bool wasOn = state & (StateOnReporting | StateOnIdle);
+
+    if (switchOn != wasOn) {
+      Announce(switchOn, now);
+    } else if ((state & (StateOffReporting | StateOnReporting)) && (uint16_t)(now - startedAt) >= sendTime) {
       //Stop reporting
-      if (state & (StateOffReporting | StateOnReporting)) {
-        state = state << 1;   //Idles are always double reporting
-      }
-    } else {
-      //Keep reporting and decrement the counter
-      sendCounter--;
-    }
-    
-    if (switchOn) {
-      if (counter != eventCount) {
-        counter++;
-      }
-
-      if (counter == eventCount) {
-        //If it is in some state of off-ness
-        if (state & (StateOffReporting | StateOffIdle)) {
-          state = StateOnReporting;         //Report on
-          sendCounter = sendCount;          //Start counter
-        }
-      }
-
-    } else {
-      if (counter != 0) {
-        counter--;
-      }
-
-      if (counter == 0) {
-        //If it is in some state of on-ness
-        if (state & (StateOnReporting | StateOnIdle)) {
-          state = StateOffReporting;        //Report off
-          sendCounter = sendCount;          //Start counter
-        }
-      }
+      state = state << 1;   //Idles are always double reporting
     }
   }
 }
