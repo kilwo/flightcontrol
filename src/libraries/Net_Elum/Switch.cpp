@@ -2,6 +2,7 @@
 
 namespace Net_Elum {
 
+  //DECISION: Each idle state is the bit after its reporting state, UpdateState relies on this order
   #define StateOffReporting   B1
   #define StateOffIdle       B10
   #define StateOnReporting  B100
@@ -24,6 +25,7 @@ namespace Net_Elum {
     return (state == StateOffReporting);
   }
 
+  //Start (or restart) reporting. Also used by UpdateState when the switch moves
   void Switch::Announce(bool switchOn, uint16_t now) {
     state = switchOn ? StateOnReporting : StateOffReporting;
     startedAt = now;
@@ -31,9 +33,11 @@ namespace Net_Elum {
 
   //1=Off-Reporting  2=Off-Idle  4=On-Reporting  8=On-Idle
   void Switch::UpdateState(bool switchOn, uint16_t now) {
+    //The position at the last update, whether or not it is still reporting
     bool wasOn = state & (StateOnReporting | StateOnIdle);
 
     if (switchOn != wasOn) {
+      //Moved. If the last movement is still being reported, this replaces it
       Announce(switchOn, now);
     } else if ((state & (StateOffReporting | StateOnReporting)) && (uint16_t)(now - startedAt) >= sendTime) {
       //Stop reporting

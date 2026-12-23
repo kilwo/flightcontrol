@@ -4,11 +4,16 @@
 #include <Arduino.h>
 
 namespace Net_Elum {
+  //Turns the movement of an on/off switch into a short "on" or "off" press
+  //DECISION: Sims usually want separate commands, such as "Gear Up" and "Gear Down", so each direction
+  //gets its own press instead of one button that is held while the switch is on
   class Switch {
     public:
       //ctor
       Switch(uint16_t newSendTime);
 
+      //These are only true while a movement is being reported, both are false when idle
+      //They are not the position of the switch
       bool IsOn();
       bool IsOff();
 

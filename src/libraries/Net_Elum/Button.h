@@ -4,11 +4,14 @@
 #include <Arduino.h>
 
 namespace Net_Elum {
+  //Debounces a single button. It knows nothing about pins, so it works with any input source
   class Button {
     public:
       //ctor
       Button(uint8_t debounceMs);
 
+      //IsUp is also true while clicked, as the button has been released
+      //IsClicked is true for one update after the release
       bool IsUp();
       bool IsDown();
       bool IsClicked();

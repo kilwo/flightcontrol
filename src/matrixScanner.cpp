@@ -11,6 +11,17 @@ For each row:
   If it's low, buttton pressed
 
 so Row's are out, Cols are in
+
+The diodes (see pinouts.txt) stop current flowing back through other pressed buttons, so any
+combination can be held without false presses.
+
+DECISION: The port registers are used directly instead of digitalRead() and digitalWrite(). It is
+much faster, and all the columns on a port are read at the same moment. The catch is that the
+pins are fixed here, so a wiring change means changing these masks.
+
+DECISION: The bits within a row follow the port pins, not the column numbers:
+  bit 0 = D4 (Col 3),  bit 1 = B5 (Col 1),  bit 2 = B6 (Col 2),  bit 3 = D7 (Col 4)
+This lets both ports be combined with one OR and one shift.
 */
 
 void MatrixScanner::Begin() {
@@ -37,7 +48,8 @@ void MatrixScanner::Begin() {
   IsValid = true;
 }
 
-//This scans one column, must be called repeatably
+//This scans one row, must be called repeatedly. Four calls make a full scan
+//DECISION: One row per call keeps each pass of loop() short
 void MatrixScanner::UpdateMatrix() {
   IsValid = false;
 
@@ -52,9 +64,13 @@ void MatrixScanner::UpdateMatrix() {
     PORTF &= B11011111;
   }
 
+  //DECISION: A pressed column needs a moment to be pulled low through its diode and wiring. This short
+  //wait is the one exception to the "no delays" rule in loop(). The slower change, a column rising
+  //back up through its weak internal pullup, happens between calls while the rest of loop() runs
   delayMicroseconds(3);   //Let the column lines settle before reading them
 
   uint8_t rowShift = rowNum << 2;    //Multiply by 4
+  //The columns use different bits on each port (B5, B6 and D4, D7), so they combine without clashing
   uint16_t row = (PINB & B01100000) | (PIND & B10010000);
   uint16_t mask = B00001111;      //Mask for last four bits
 
@@ -66,11 +82,14 @@ void MatrixScanner::UpdateMatrix() {
     mask = mask << rowShift;  //Also shift the mask
   }
 
+  //Replace just this row, leaving the other rows as they were
   innerState &= ~(mask);   //Turn off all the bits I'm thinking off
   innerState |= row;       //Turn them back on if needed
 
   rowNum++;
   if (rowNum == 4) {
+    //All the rows are done, publish the result
+    //DECISION: Only complete scans are published, so MatrixState never mixes old and new rows
     rowNum = 0;  
     MatrixState = innerState;
     IsValid = true;   

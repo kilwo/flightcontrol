@@ -3,6 +3,7 @@
 namespace Net_Elum {
 
   //1=Up, 2=Down, 4=Clicked
+  //DECISION: Each state is a separate bit, so several can be checked at once with a mask
 
   #define StateUp              B1
   #define StateDown           B10
@@ -10,6 +11,9 @@ namespace Net_Elum {
 
   //A button changes state once the raw input has been steady for the debounce time
   //Clicked is reported for one update when the button is released
+  //
+  //DECISION: Every change of the raw input restarts the timer. Presses are delayed by the debounce time,
+  //but a short glitch can never cause a press. It uses ms, so the speed of loop() doesn't matter
 
   Button::Button(uint8_t debounceMs) {
     _state = StateUp;
@@ -47,6 +51,8 @@ namespace Net_Elum {
       return;   //Nothing to change
     }
 
+    //Steady but different from the current state, change once it has been long enough
+    //The cast keeps the time right when the 16 bit clock wraps
     if ((uint16_t)(now - _changedAt) >= _debounceMs) {
       _state = buttonPressed ? StateDown : StateClicked;
     }
